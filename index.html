@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HBKU Materials Core Lab Usage Tracker</title>
+<style>
+:root{--teal:#007c7c;--dark:#123;--soft:#eefafa;--line:#d8e3e7;--danger:#b42318;--green:#11815a;}
+*{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f6fbfb;color:#18242a}
+header{background:linear-gradient(135deg,var(--teal),#004f55);color:#fff;padding:22px 18px;text-align:center}
+header h1{margin:0;font-size:1.35rem} header p{margin:8px 0 0;opacity:.94}
+main{max-width:980px;margin:18px auto;padding:0 12px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 20px rgba(0,0,0,.06);padding:16px;margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+button,.btn{border:0;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;background:var(--teal);color:white}
+button.secondary{background:#e8f2f4;color:#0b4650} button.danger{background:var(--danger)}
+button.green{background:var(--green)} button:disabled{opacity:.45;cursor:not-allowed}
+.tab.active{background:var(--teal);color:white}.tab{background:#e8f2f4;color:#0b4650}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.grid{grid-template-columns:1fr} header h1{font-size:1.1rem}}
+label{font-size:.9rem;font-weight:700;color:#233;margin-bottom:5px;display:block}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd7dc;border-radius:10px;font-size:1rem;background:white}
+textarea{min-height:80px}.hint{font-size:.82rem;color:#5a6970;margin-top:4px}.required:after{content:" *";color:var(--danger)}
+.status{padding:12px;border-radius:12px;margin:12px 0;font-weight:700;display:none}.ok{background:#e7f8ef;color:#06613d}.bad{background:#fff1f0;color:#9b2017}
+table{width:100%;border-collapse:collapse;font-size:.88rem} th,td{border-bottom:1px solid #edf1f3;padding:9px;text-align:left;vertical-align:top}
+th{background:#eefafa;color:#083b42;position:sticky;top:0}.table-wrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.kpi{background:#f0fbfb;border:1px solid #d6eeee;border-radius:12px;padding:12px;text-align:center}.kpi b{font-size:1.4rem;color:var(--teal)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.small{font-size:.84rem;color:#52636b}.pill{display:inline-block;background:#eefafa;color:#0b4650;padding:3px 8px;border-radius:999px;font-size:.78rem}
+.printbox{border:2px dashed #9cc;padding:18px;border-radius:14px;text-align:center;background:#fbffff}
+</style>
+</head>
+<body>
+<header>
+  <h1>Materials Core Lab Equipment Usage Tracker</h1>
+  <p>HBKU researcher QR-based start/complete session logging</p>
+</header>
+<main>
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="start">Start Session</button>
+      <button class="tab" data-tab="complete">Complete Session</button>
+      <button class="tab" data-tab="admin">Admin / Export</button>
+      <button class="tab" data-tab="qr">QR / Instructions</button>
+    </div>
+    <div id="msg" class="status"></div>
+
+    <section id="start" class="panel">
+      <h2>Start equipment usage</h2>
+      <form id="startForm">
+        <div class="grid">
+          <div><label class="required">Full name</label><input name="name" required placeholder="Student / researcher name"></div>
+          <div><label class="required">HBKU email</label><input name="email" type="email" required placeholder="name@hbku.edu.qa"></div>
+          <div><label class="required">PI / Supervisor</label><input name="pi" required></div>
+          <div><label>Department / College</label><input name="department" placeholder="CSE, QBRI, QEERI, etc."></div>
+          <div><label class="required">Equipment category</label><select id="categoryStart" name="category" required></select></div>
+          <div><label class="required">Equipment name</label><select id="equipmentStart" name="equipment" required></select></div>
+          <div><label>Project / Request number</label><input name="project" placeholder="MCL-2026-xxx"></div>
+          <div><label class="required">Sample name</label><input name="sample" required placeholder="Sample ID / batch name"></div>
+          <div><label class="required">Technique / method used</label><input name="technique" required placeholder="Grinding, polishing, ultramicrotomy, etc."></div>
+          <div><label>Number of samples</label><input name="sampleCount" type="number" min="1" step="1" value="1"></div>
+        </div>
+        <label>Remarks</label><textarea name="remarks" placeholder="Optional notes"></textarea>
+        <p class="hint">Start time is recorded automatically. A session ID will be generated.</p>
+        <button class="green" type="submit">Start Session</button>
+      </form>
+    </section>
+
+    <section id="complete" class="panel" style="display:none">
+      <h2>Complete equipment usage</h2>
+      <form id="completeForm">
+        <div class="grid">
+          <div><label class="required">HBKU email</label><input name="email" type="email" required placeholder="same email used to start"></div>
+          <div><label class="required">Active session</label><select id="activeSessionSelect" name="sessionId" required></select></div>
+          <div><label>Completion remarks</label><input name="endRemarks" placeholder="Optional"></div>
+        </div>
+        <p class="hint">End time and total usage hours are calculated automatically.</p>
+        <button class="danger" type="submit">Complete Session</button>
+      </form>
+    </section>
+
+    <section id="admin" class="panel" style="display:none">
+      <h2>Admin / Export</h2>
+      <div class="kpis">
+        <div class="kpi"><b id="kpiCompleted">0</b><br><span>Completed sessions</span></div>
+        <div class="kpi"><b id="kpiActive">0</b><br><span>Active sessions</span></div>
+        <div class="kpi"><b id="kpiHours">0</b><br><span>Total hours</span></div>
+        <div class="kpi"><b id="kpiEquip">0</b><br><span>Equipment used</span></div>
+      </div>
+      <p>
+        <button onclick="downloadCSV()">Export completed log CSV</button>
+        <button class="secondary" onclick="downloadActiveCSV()">Export active sessions CSV</button>
+        <button class="secondary" onclick="backupJSON()">Backup JSON</button>
+        <button class="danger" onclick="clearDemoData()">Clear demo data</button>
+      </p>
+      <h3>Active / open sessions</h3>
+      <div class="table-wrap"><table id="activeTable"></table></div>
+      <h3>Completed usage log</h3>
+      <div class="table-wrap"><table id="completedTable"></table></div>
+      <p class="small">CSV files can be opened directly in Excel and saved to your SharePoint/shared folder.</p>
+    </section>
+
+    <section id="qr" class="panel" style="display:none">
+      <h2>QR code and deployment</h2>
+      <div class="printbox">
+        <h3>Scan to log Materials Core Lab equipment usage</h3>
+        <p>Use the same link for Start Session and Complete Session.</p>
+        <p class="small" id="currentUrl"></p>
+      </div>
+      <ol>
+        <li>Upload this folder to a SharePoint document library or internal web server.</li>
+        <li>Open <b>index.html</b> and copy the page link.</li>
+        <li>Generate one QR code from that link.</li>
+        <li>Print and place near each equipment/lab entrance.</li>
+        <li>Users scan the QR code to start and scan again to complete the session.</li>
+      </ol>
+      <p class="small"><b>Testing note:</b> this prototype stores data in the browser local storage. For multi-user live deployment, connect it to Microsoft Lists/SharePoint/Power Automate or a small backend.</p>
+    </section>
+  </div>
+</main>
+<script src="equipment.js"></script>
+<script>
+const LS_ACTIVE="mcl_active_sessions_v1", LS_DONE="mcl_completed_sessions_v1";
+const $=sel=>document.querySelector(sel);
+function nowISO(){return new Date().toISOString();}
+function fmt(dt){return new Date(dt).toLocaleString();}
+function hours(a,b){return Math.round(((new Date(b)-new Date(a))/36e5)*100)/100;}
+function getActive(){return JSON.parse(localStorage.getItem(LS_ACTIVE)||"[]");}
+function getDone(){return JSON.parse(localStorage.getItem(LS_DONE)||"[]");}
+function setActive(x){localStorage.setItem(LS_ACTIVE,JSON.stringify(x));}
+function setDone(x){localStorage.setItem(LS_DONE,JSON.stringify(x));}
+function showMsg(text, ok=true){const m=$("#msg"); m.textContent=text; m.className="status "+(ok?"ok":"bad"); m.style.display="block"; setTimeout(()=>m.style.display="none",4500);}
+function validHBKU(email){return /@hbku\.edu\.qa$/i.test(email.trim());}
+
+function initEquipment(){
+  const cats=[...new Set(EQUIPMENT.map(e=>e.category))].sort();
+  const c=$("#categoryStart"); c.innerHTML='<option value="">Select category</option>'+cats.map(x=>`<option>${x}</option>`).join("");
+  c.addEventListener("change",()=>populateEquipment(c.value));
+}
+function populateEquipment(cat){
+  const list=EQUIPMENT.filter(e=>e.category===cat);
+  $("#equipmentStart").innerHTML='<option value="">Select equipment</option>'+list.map(e=>`<option value="${e.name}" data-id="${e.id}">${e.name} — ${e.manufacturer} ${e.model}</option>`).join("");
+}
+document.querySelectorAll(".tab").forEach(btn=>btn.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active")); btn.classList.add("active");
+  document.querySelectorAll(".panel").forEach(p=>p.style.display="none"); $("#"+btn.dataset.tab).style.display="block";
+  refresh();
+}));
+
+$("#startForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const fd=Object.fromEntries(new FormData(e.target).entries());
+  fd.email=fd.email.trim().toLowerCase();
+  if(!validHBKU(fd.email)) return showMsg("Please use a valid HBKU email address.",false);
+  const active=getActive();
+  const dup=active.find(s=>s.email===fd.email && s.equipment===fd.equipment);
+  if(dup) return showMsg("This user already has an active session for this equipment. Complete it first.",false);
+  const sessionId="MCL-"+Date.now().toString(36).toUpperCase();
+  const eq=EQUIPMENT.find(x=>x.name===fd.equipment) || {};
+  active.push({...fd, sessionId, equipmentId:eq.id||"", manufacturer:eq.manufacturer||"", model:eq.model||"", startTime:nowISO(), status:"Active"});
+  setActive(active); e.target.reset(); populateEquipment("");
+  showMsg("Session started. Session ID: "+sessionId, true); refresh();
+});
+$("#completeForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const fd=Object.fromEntries(new FormData(e.target).entries());
+  fd.email=fd.email.trim().toLowerCase();
+  const active=getActive(); const idx=active.findIndex(s=>s.sessionId===fd.sessionId && s.email===fd.email);
+  if(idx<0) return showMsg("No matching active session found for this email/session.",false);
+  const s=active[idx]; const end=nowISO();
+  const done=getDone();
+  done.push({...s, endTime:end, usageHours:hours(s.startTime,end), endRemarks:fd.endRemarks||"", status:"Completed"});
+  active.splice(idx,1); setActive(active); setDone(done);
+  e.target.reset(); showMsg("Session completed and usage hours recorded.",true); refresh();
+});
+function refresh(){
+  const active=getActive(), done=getDone();
+  $("#activeSessionSelect").innerHTML='<option value="">Select active session</option>'+active.map(s=>`<option value="${s.sessionId}">${s.sessionId} | ${s.email} | ${s.equipment} | ${fmt(s.startTime)}</option>`).join("");
+  $("#kpiCompleted").textContent=done.length; $("#kpiActive").textContent=active.length;
+  $("#kpiHours").textContent=done.reduce((a,b)=>a+(+b.usageHours||0),0).toFixed(2);
+  $("#kpiEquip").textContent=new Set(done.map(x=>x.equipment)).size;
+  renderTable("#activeTable", active, ["sessionId","name","email","equipment","sample","technique","startTime"]);
+  renderTable("#completedTable", done, ["sessionId","name","email","category","equipment","sample","technique","startTime","endTime","usageHours"]);
+}
+function renderTable(sel, rows, cols){
+  const t=$(sel); if(!rows.length){t.innerHTML="<tr><td>No records yet</td></tr>";return;}
+  t.innerHTML="<thead><tr>"+cols.map(c=>`<th>${c}</th>`).join("")+"</tr></thead><tbody>"+rows.slice().reverse().map(r=>"<tr>"+cols.map(c=>`<td>${c.includes("Time")?fmt(r[c]):(r[c]??"")}</td>`).join("")+"</tr>").join("")+"</tbody>";
+}
+function csvEscape(v){v=v??""; return '"'+String(v).replaceAll('"','""')+'"';}
+function toCSV(rows, cols){return cols.join(",")+"\n"+rows.map(r=>cols.map(c=>csvEscape(r[c])).join(",")).join("\n");}
+function download(name, content, type="text/csv"){const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click();}
+function downloadCSV(){const cols=["sessionId","name","email","pi","department","category","equipmentId","equipment","manufacturer","model","project","sample","sampleCount","technique","remarks","startTime","endTime","usageHours","endRemarks","status"]; download("MCL_completed_usage_log.csv", toCSV(getDone(),cols));}
+function downloadActiveCSV(){const cols=["sessionId","name","email","pi","department","category","equipmentId","equipment","manufacturer","model","project","sample","sampleCount","technique","remarks","startTime","status"]; download("MCL_active_sessions.csv", toCSV(getActive(),cols));}
+function backupJSON(){download("MCL_usage_backup.json", JSON.stringify({active:getActive(),completed:getDone()},null,2), "application/json");}
+function clearDemoData(){if(confirm("Clear all local demo data on this browser?")){localStorage.removeItem(LS_ACTIVE);localStorage.removeItem(LS_DONE);refresh();}}
+$("#currentUrl").textContent=location.href;
+initEquipment(); refresh();
+</script>
+</body>
+</html>
